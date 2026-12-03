@@ -4,7 +4,7 @@
 // =========================================================================
 
 const CONFIG_APP = {
-    // 1. Nama Studio Foto Anda (Storylens Photography)
+    // 1. Nama Storylens Photography Anda (Storylens Photography)
     //    Jika mode server aktif, nama ini bisa diubah dari generatorLink (Pengaturan Studio)
     //    dan nilai di sini hanya menjadi cadangan.
     //namaVendor: "Storylens Photography",
