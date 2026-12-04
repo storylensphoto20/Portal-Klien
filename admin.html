@@ -131,6 +131,8 @@
         let keepStructure = true;
         // Petunjuk folder per kode foto (dari pilihan klien: asal folder di Google Drive). 'ANY' = tanpa pembatasan
         let targetHints = {};
+        // Asal folder dari tombol "Pakai di RAW Sorter" (dipakai diam-diam, tidak ditampilkan di daftar)
+        let importHints = {};
         let deferredMatches = {};
         // Indeks semua file yang dipindai (untuk diagnosa 'tidak ditemukan')
         let scanIndex = [];
@@ -145,10 +147,15 @@
                     const imp = JSON.parse(raw);
                     if (imp && Array.isArray(imp.names) && Date.now() - imp.t < 10 * 60 * 1000) {
                         const fl = Array.isArray(imp.folders) ? imp.folders : [];
-                        const unique = [...new Set(imp.names.map((n, i) => {
-                            const nm = String(n).trim(); const fo = String(fl[i] || '').trim();
-                            return nm ? nm + (fo ? '   [folder: ' + fo + ']' : '') : '';
-                        }).filter(Boolean))];
+                        const unique = [...new Set(imp.names.map(n => String(n).trim()).filter(Boolean))];
+                        importHints = {};
+                        imp.names.forEach((n, i) => {
+                            const key = getBaseName(String(n));
+                            const fo = String(fl[i] || '').trim();
+                            if (!key) return;
+                            if (!fo) importHints[key] = 'ANY';
+                            else if (importHints[key] !== 'ANY') (importHints[key] = importHints[key] || []).push(fo);
+                        });
                         document.getElementById('fileList').value = unique.join('\n');
                         const infoEl = document.getElementById('cleanInfo');
                         infoEl.classList.remove('hidden');
@@ -362,7 +369,9 @@
                 if (cleanName && cleanName.length > 1) {
                     list.push(cleanName);
                     const key = cleanName.replace(/\s+/g, '').toUpperCase();
-                    if (!folderHint) targetHints[key] = 'ANY';
+                    const saved = importHints[key];
+                    if (!folderHint && Array.isArray(saved)) targetHints[key] = saved.slice();
+                    else if (!folderHint) targetHints[key] = 'ANY';
                     else if (targetHints[key] !== 'ANY') (targetHints[key] = targetHints[key] || []).push(folderHint);
                 }
             }

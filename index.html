@@ -671,7 +671,7 @@
             const q = encodeURIComponent(`'${folderId}' in parents and trashed=false`);
             const fields = encodeURIComponent('nextPageToken,files(id,name,mimeType,imageMediaMetadata(width,height))');
             do {
-                let url = `https://www.googleapis.com/drive/v3/files?q=${q}&fields=${fields}&key=${CONFIG_APP.googleApiKey}&pageSize=1000`;
+                let url = `https://www.googleapis.com/drive/v3/files?q=${q}&fields=${fields}&key=${CONFIG_APP.googleApiKey}&pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true`;
                 if (pageToken) url += `&pageToken=${encodeURIComponent(pageToken)}`;
                 const data = await fetchDriveJson(url);
                 if (data.files) files = files.concat(data.files);
@@ -1418,23 +1418,6 @@
             for (const l in TRANSLATIONS) { if (TRANSLATIONS[l].galleryTitle === v) return ''; }
             return v;
         }
-        function folderTag(p) { return cleanFolder(p.folderName); }
-        // Label sumber untuk daftar teks/WA: sub-folder bila ada, kalau foto di folder utama pakai nama folder utama itu
-        function sourceLabel(p, md) {
-            const f = folderTag(p);
-            if (f) return md ? ` _[folder: ${f}]_` : `   [folder: ${f}]`;
-            const r = String(appState.rootFolderName || '').trim();
-            return r ? (md ? ` _[sumber: ${r}]_` : `   [sumber: ${r}]`) : '';
-        }
-        async function fetchRootFolderName(id) {
-            if (!id || appState.rootFolderNameFor === id) return;
-            appState.rootFolderNameFor = id; appState.rootFolderName = '';
-            try {
-                const r = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?fields=name&key=${CONFIG_APP.googleApiKey}`);
-                if (r.ok) { const j = await r.json(); appState.rootFolderName = String(j.name || '').trim(); }
-            } catch (e) {}
-        }
-
         function remotePayload() {
             return Array.from(appState.selectedMap.values()).map(p => ({ id: p.id, name: p.name, note: appState.notes[p.id] || '', folder: cleanFolder(p.folderName) }));
         }
@@ -2264,7 +2247,6 @@
                 if (!targetFolderId) return showAlert('Link Google Drive tidak valid.', 'error');
 
                 appState.rootFolderId = targetFolderId;
-                fetchRootFolderName(targetFolderId);
                 appState.folderHistory = [];
                 loadProgress(appState.rootFolderId);
                 mergeRemoteSelection();
@@ -2556,13 +2538,6 @@
                     card.appendChild(createWatermarkLayer());
                 }
 
-                if (appState.viewMode === 'selected' && folderTag(photo)) {
-                    const fb = document.createElement('div');
-                    fb.className = 'absolute left-2 top-2 z-20 max-w-[60%] truncate bg-slate-900/70 text-white text-[10px] md:text-xs font-semibold px-2 py-1 rounded-md pointer-events-none';
-                    fb.innerHTML = '<i class="fa-solid fa-folder mr-1 text-yellow-300"></i>' + escapeHtml(folderTag(photo));
-                    card.appendChild(fb);
-                }
-
                 const overlay = document.createElement('div');
                 overlay.className = "selected-overlay absolute inset-0 bg-slate-900/10 dark:bg-black/20 z-10 flex items-start justify-end p-2 pointer-events-none";
 
@@ -2731,7 +2706,7 @@
         }
         async function fetchPhotoBlob(photo) {
             const id = encodeURIComponent(photo.id);
-            const r = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media&key=${CONFIG_APP.googleApiKey}`);
+            const r = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media&supportsAllDrives=true&key=${CONFIG_APP.googleApiKey}`);
             if (!r.ok) throw new Error('HTTP ' + r.status);
             return await r.blob();
         }
@@ -2841,7 +2816,7 @@
             
             selectedPhotos.forEach((p, index) => {
                 const note = appState.notes[p.id];
-                textContent += `${index + 1}. ${p.name}` + sourceLabel(p, false) + `\n`;
+                textContent += `${index + 1}. ${p.name}` + `\n`;
                 if (note) textContent += `   Catatan: ${note}\n`;
             });
             
@@ -2870,7 +2845,7 @@
             let textToCopy = `*List Foto Pilihan Client*\nLayanan: ${vendor}\nKlien: *${appState.clientName}*\nTotal: ${selectedPhotos.length} Foto\n\n`;
             selectedPhotos.forEach((p, index) => {
                 const note = appState.notes[p.id];
-                textToCopy += `${index + 1}. ${p.name}` + sourceLabel(p, true) + `\n`;
+                textToCopy += `${index + 1}. ${p.name}` + `\n`;
                 if (note) textToCopy += `   Catatan: ${note}\n`;
             });
             if (appState.deadline !== null && isLocked()) textToCopy += `\n_${t('listLocked').replace(/^Status\s*:\s*/, '')}_\n`;
